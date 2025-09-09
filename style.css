@@ -1,0 +1,386 @@
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #202225;
+    color: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+.app-container {
+    display: flex;
+    width: 100%;
+    max-width: 1200px; /* Adjust as needed */
+    height: 90vh;
+    max-height: 900px; /* Adjust as needed */
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+}
+
+.nav-panel {
+    width: 70px;
+    background-color: #202225;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+}
+
+.nav-button {
+    background: none;
+    border: none;
+    color: #888;
+    padding: 15px 0;
+    font-size: 24px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.nav-button:hover, .nav-button.active {
+    color: #5865f2;
+}
+
+.center-panel {
+    width: 300px;
+    background-color: #2f3136;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.center-panel h2 {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-bottom: 10px;
+}
+
+.contacts-list {
+    flex-grow: 1;
+    margin-top: 10px;
+    list-style: none;
+    padding: 0;
+}
+
+.contact-item {
+    background-color: #36393f;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative; /* Для контекстного меню */
+}
+
+.contact-item:hover {
+    background-color: #4f545c;
+}
+
+.contact-item.selected {
+    background-color: #5865f2;
+}
+
+.contact-item-name {
+    font-weight: bold;
+    color: #fff;
+}
+
+.contact-item-key {
+    font-family: monospace;
+    font-size: 0.8em;
+    color: #bbb;
+    word-break: break-all;
+}
+
+.add-contact-section {
+    margin-top: 20px;
+    padding-top: 10px;
+    border-top: 1px solid #4f545c;
+}
+
+.add-contact-section h3 {
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #fff;
+}
+
+.add-contact-section input[type="text"],
+.add-contact-section textarea {
+    width: calc(100% - 16px);
+    padding: 10px;
+    margin-bottom: 8px;
+    background-color: #202225;
+    border: none;
+    border-radius: 5px;
+    color: #fff;
+    resize: vertical;
+    min-height: 40px;
+}
+
+.add-contact-section button {
+    width: 100%;
+    padding: 10px;
+    background-color: #5865f2;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1em;
+}
+
+/* Profile Panel */
+.profile-panel .id-box {
+    background-color: rgba(0, 0, 0, 0.2);
+    padding: 8px;
+    border-radius: 5px;
+    margin-top: 8px;
+    margin-bottom: 20px;
+    font-family: monospace;
+    word-break: break-all;
+}
+
+.profile-panel .status-indicator {
+    display: flex;
+    align-items: center;
+    margin-top: auto; /* Push to bottom */
+    padding-top: 20px;
+    border-top: 1px solid #4f545c;
+}
+
+.profile-panel .status-circle {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+.status-circle.online { background-color: #38b2ac; } /* Green-ish */
+.status-circle.offline { background-color: #ef4444; } /* Red-ish */
+
+
+/* Chat Panel */
+.chat-panel {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #36393f;
+}
+
+.chat-header {
+    padding: 16px;
+    background-color: #2f3136;
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffffff;
+    border-bottom: 1px solid #4f545c;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chat-header .close-chat-btn {
+    background: none;
+    border: none;
+    color: #ccc;
+    font-size: 1.2em;
+    cursor: pointer;
+}
+
+.chat-header .close-chat-btn:hover {
+    color: #fff;
+}
+
+.chat-messages {
+    flex-grow: 1;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.message-bubble {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-radius: 16px;
+    max-width: 70%;
+}
+
+.message-bubble.sent {
+    background-color: #5865f2;
+    align-self: flex-end;
+    color: white;
+}
+
+.message-bubble.received {
+    background-color: #2f3136;
+    align-self: flex-start;
+    color: white;
+}
+
+.chat-input-area {
+    display: flex;
+    padding: 16px;
+    background-color: #2f3136;
+    border-top: 1px solid #4f545c;
+}
+
+.chat-input-area input {
+    flex-grow: 1;
+    padding: 10px;
+    background-color: #202225;
+    border: none;
+    border-radius: 5px;
+    color: #fff;
+    margin-right: 10px;
+}
+
+.chat-input-area button {
+    background-color: #5865f2;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 10px 15px;
+    cursor: pointer;
+}
+
+.chat-input-area button:disabled {
+    background-color: #4f545c;
+    cursor: not-allowed;
+}
+
+/* Context Menu for contacts */
+.context-menu {
+    position: absolute;
+    background-color: #4f545c;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    min-width: 150px;
+    right: 5px; /* Adjust position relative to contact-item */
+    top: 5px;
+    display: flex;
+    flex-direction: column;
+    padding: 5px 0;
+}
+
+.context-menu-item {
+    padding: 8px 15px;
+    cursor: pointer;
+    color: #fff;
+    font-size: 0.9em;
+}
+
+.context-menu-item:hover {
+    background-color: #5865f2;
+}
+
+/* Dialogs (Modal overlays) */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+}
+
+.dialog {
+    background-color: #2f3136;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    width: 350px;
+    color: #fff;
+}
+
+.dialog h3 {
+    margin-top: 0;
+    color: #ffffff;
+    font-size: 1.2em;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.dialog-actions button {
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    font-size: 1em;
+}
+
+.dialog-actions .cancel-btn {
+    background-color: #4f545c;
+    color: white;
+}
+
+.dialog-actions .confirm-btn {
+    background-color: #5865f2;
+    color: white;
+}
+
+.dialog-actions .confirm-btn.red {
+    background-color: #ef4444;
+}
+
+.dialog input[type="text"] {
+    width: calc(100% - 20px);
+    padding: 10px;
+    margin-top: 10px;
+    background-color: #202225;
+    border: 1px solid #4f545c;
+    border-radius: 5px;
+    color: #fff;
+}
+
+/* SnackBar (Toast messages) */
+.snackbar-container {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3000;
+    display: flex;
+    flex-direction: column-reverse; /* Newest on top */
+}
+
+.snackbar {
+    background-color: #333;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    transform: translateY(100%);
+}
+
+.snackbar.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Utility classes */
+.hidden {
+    display: none !important;
+}
+
+.flex-grow {
+    flex-grow: 1;
+}

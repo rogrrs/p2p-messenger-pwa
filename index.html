@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Messenger PWA</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Для PWA: манифест и Service Worker -->
+    <link rel="manifest" href="manifest.json">
+    <script>
+        // Регистрация Service Worker (для PWA)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered: ', registration);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed: ', error);
+                    });
+            });
+        }
+    </script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Левая панель навигации -->
+        <div class="nav-panel">
+            <button id="show-contacts-btn" class="nav-button active" title="Контакты">
+                <i class="icon">💬</i>
+            </button>
+            <button id="show-profile-btn" class="nav-button" title="Профиль и Настройки">
+                <i class="icon">⚙️</i>
+            </button>
+        </div>
+
+        <!-- Центральная панель (контакты или профиль) -->
+        <div id="center-panel" class="center-panel">
+            <!-- Здесь будет загружено содержимое панели контактов или профиля -->
+        </div>
+
+        <!-- Правая панель чата -->
+        <div class="chat-panel" id="chat-panel">
+            <div class="chat-header" id="chat-header">
+                Выберите контакт, чтобы начать чат
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <!-- Сообщения будут здесь -->
+            </div>
+            <div class="chat-input-area" id="chat-input-area">
+                <input type="text" id="message-input" placeholder="Написать сообщение..." disabled>
+                <button id="send-message-btn" disabled>Отправить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подключение крипто-библиотеки tweetnacl.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl.min.js"></script>
+    <!-- Ваши скрипты -->
+    <script src="signaling.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
