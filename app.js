@@ -247,7 +247,7 @@ async function startChatWith(contact) {
     console.log("PC (Initiator): Local description set (offer).");
 
     console.log("Signaling (Initiator): Sending offer to", contact.publicKey.substring(0,8), "...");
-    signaling.sendOffer(offer.toJSON(), contact.publicKey);
+    signaling.sendOffer(offer, contact.publicKey);
 }
 
 async function handleIncomingOffer(offer, fromKey) {
@@ -301,7 +301,7 @@ async function handleIncomingOffer(offer, fromKey) {
     console.log("PC (Receiver): Local description set (answer).");
 
     console.log("Signaling (Receiver): Sending answer to", fromKey, "...");
-    signaling.sendAnswer(answer.toJSON(), fromKey);
+    signaling.sendAnswer(answer, fromKey);
 }
 
 

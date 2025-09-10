@@ -7,7 +7,7 @@ const urlsToCache = [
     'signaling.js',
     'https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl.min.js', // CDN resource
     'manifest.json',
-    'icons/icon-1992x192.png', // Don't forget your icons
+    'icons/icon-192x192.png', // Don't forget your icons
     'icons/icon-512x512.png'
 ];
 
