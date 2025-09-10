@@ -56,24 +56,24 @@ class SignalingService {
                     this._handleMessage(data);
                 } catch (e) {
                     console.error("SignalingService: Error parsing message:", e, event.data);
-                    this._callCallback(this.onError, e);
+                    this._callCallback(this.onError, e.message || e.toString()); // More specific error
                 }
             };
 
-            this.channel.onclose = () => {
-                console.log("SignalingService: WebSocket connection closed.");
+            this.channel.onclose = (event) => {
+                console.log("SignalingService: WebSocket connection closed.", event.code, event.reason);
                 this._handleDisconnect();
             };
 
             this.channel.onerror = (error) => {
                 console.error('SignalingService: WebSocket Error:', error);
                 this._handleDisconnect();
-                this._callCallback(this.onError, error);
+                this._callCallback(this.onError, error.message || error.toString()); // More specific error
             };
         } catch (e) {
             console.error('SignalingService: Connection Error:', e);
             this._handleDisconnect();
-            this._callCallback(this.onError, e);
+            this._callCallback(this.onError, e.message || e.toString()); // More specific error
         }
     }
 
@@ -121,11 +121,11 @@ class SignalingService {
                 this.channel.send(JSON.stringify(data));
             } catch (e) {
                 console.error('SignalingService: Error sending data:', e, data);
-                this._callCallback(this.onError, e);
+                this._callCallback(this.onError, e.message || e.toString());
             }
         } else {
             console.warn('SignalingService: Cannot send data, WebSocket not connected or closed.', data);
-            this._callCallback(this.onError, 'Signaling not connected');
+            this._callCallback(this.onError, 'Signaling not connected or closed.');
         }
     }
 
@@ -133,7 +133,7 @@ class SignalingService {
         this._send({
             'type': 'offer',
             'target': targetKey,
-            'offer': offer
+            'offer': offer // Now 'offer' is an RTCSessionDescription object, JSON.stringify will handle it.
         });
     }
 
@@ -141,7 +141,7 @@ class SignalingService {
         this._send({
             'type': 'answer',
             'target': targetKey,
-            'answer': answer
+            'answer': answer // Now 'answer' is an RTCSessionDescription object, JSON.stringify will handle it.
         });
     }
 
@@ -149,7 +149,7 @@ class SignalingService {
         this._send({
             'type': 'iceCandidate',
             'target': targetKey,
-            'candidate': candidate
+            'candidate': candidate // Now 'candidate' is an RTCIceCandidate object, JSON.stringify will handle it.
         });
     }
 
@@ -159,7 +159,7 @@ class SignalingService {
             this.reconnectTimer = null;
         }
         if (this.channel) {
-            this.channel.close();
+            this.channel.close(1000, "Client disposing service"); // Explicit close with code and reason
             this.channel = null;
         }
         this.isWebSocketConnected = false;

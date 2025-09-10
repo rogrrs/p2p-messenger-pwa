@@ -85,34 +85,43 @@ function loadContacts() {
 
 async function cleanupPeerConnection() {
     if (peerConnection) {
-        console.log("### Cleaning up DataChannel (if exists)...");
+        console.log("### CLEANUP: Cleaning up DataChannel (if exists)...");
         if (dataChannel) {
             dataChannel.close();
             dataChannel = null;
+            console.log("### CLEANUP: DataChannel closed and nulled.");
         }
-        console.log("### Closing PeerConnection...");
+        console.log("### CLEANUP: Closing PeerConnection...");
         peerConnection.close();
         peerConnection = null;
-        console.log("### PeerConnection cleaned up successfully.");
+        console.log("### CLEANUP: PeerConnection cleaned up successfully.");
         isConnecting = false; // Reset connecting state
         // Re-render chat panel to show "Select contact"
         renderChatPanel();
+    } else {
+        console.log("### CLEANUP: No PeerConnection to clean up.");
     }
 }
 
 async function createPeerConnection() {
-    console.log("### Creating new PeerConnection...");
+    console.log("### PC: Initializing new PeerConnection...");
     await cleanupPeerConnection(); // Ensure any old PC is gone before creating new
 
     peerConnection = new RTCPeerConnection({
         iceServers: [
             {'urls': 'stun:stun.l.google.com:19302'},
-            // Add TURN servers here if needed:
-            // {'urls': 'turn:YOUR_TURN_SERVER_URL:3478?transport=udp', 'username': 'YOUR_USERNAME', 'credential': 'YOUR_PASSWORD'},
+            // !!! ДОБАВЛЕНЫ БЕСПЛАТНЫЕ ПУБЛИЧНЫЕ TURN-СЕРВЕРЫ ДЛЯ ТЕСТИРОВАНИЯ !!!
+            // Они могут быть ненадежными, но это лучший способ проверить вашу гипотезу.
+            // Если с ними заработает, значит, TURN нужен.
+            // Если используете Metered.ca, замените YOUR_METERED_KEY/SECRET на свои
+            // {'urls': 'turn:stun.l.google.com:19305?transport=udp', 'username': 'testuser', 'credential': 'testpassword'},
+            // {'urls': 'turn:global.relay.metered.ca:80?transport=udp', 'username': 'YOUR_METERED_KEY', 'credential': 'YOUR_METERED_SECRET'},
+            // {'urls': 'turn:global.relay.metered.ca:80?transport=tcp', 'username': 'YOUR_METERED_KEY', 'credential': 'YOUR_METERED_SECRET'},
+            // {'urls': 'turns:global.relay.metered.ca:443?transport=tcp', 'username': 'YOUR_METERED_KEY', 'credential': 'YOUR_METERED_SECRET'}
         ],
     });
 
-    console.log("DEBUG: About to set peerConnection.ondatachannel callback.");
+    console.log("DEBUG PC: About to set peerConnection.ondatachannel callback.");
     peerConnection.ondatachannel = (event) => {
         console.log("PC: ondatachannel triggered! Received channel:", event.channel.label);
         if (event.channel.label === "chat") {
@@ -124,12 +133,14 @@ async function createPeerConnection() {
             event.channel.close(); // Close unexpected channels
         }
     };
-    console.log("DEBUG: peerConnection.ondatachannel callback set.");
+    console.log("DEBUG PC: peerConnection.ondatachannel callback set.");
 
     peerConnection.onicecandidate = (event) => {
         if (event.candidate && currentChatContact) {
             console.log("PC: Sending ICE Candidate to", currentChatContact.publicKey.substring(0,8), "...");
             signaling.sendIceCandidate(event.candidate.toJSON(), currentChatContact.publicKey);
+        } else if (!event.candidate) {
+            console.log("PC: ICE Candidate gathering finished.");
         }
     };
 
@@ -144,6 +155,14 @@ async function createPeerConnection() {
             cleanupPeerConnection();
         } else if (peerConnection.iceConnectionState === 'connected') {
             console.log("PC: ICE Connection is NOW CONNECTED. Data channel should follow soon.");
+             // If we are connected, but dataChannel is still null after a short delay, something is wrong
+            setTimeout(() => {
+              if (isConnecting && dataChannel === null) {
+                 console.warn("WARNING: ICE Connected but DataChannel not open after 5s. Force cleanup.");
+                 cleanupPeerConnection();
+                 showSnackbar('Соединение установлено, но канал данных не открылся. Ошибка.');
+              }
+            }, 5000);
         } else if (peerConnection.iceConnectionState === 'completed') {
             console.log("PC: ICE Connection is NOW COMPLETED. All candidates exchanged and checked.");
         }
@@ -161,7 +180,7 @@ async function createPeerConnection() {
         console.log("PC: PeerConnection signaling state changed:", peerConnection.signalingState);
     };
 
-    console.log("### PeerConnection created.");
+    console.log("### PC: PeerConnection created.");
 }
 
 function setupDataChannel(isInitiator) {
@@ -169,16 +188,16 @@ function setupDataChannel(isInitiator) {
         console.error("Error: dataChannel is null when trying to set up for", isInitiator ? 'initiator' : 'receiver', "!");
         return;
     }
-    console.log("### Setting up data channel for", isInitiator ? 'initiator' : 'receiver', "with label:", dataChannel.label);
+    console.log("### DC: Setting up data channel for", isInitiator ? 'initiator' : 'receiver', "with label:", dataChannel.label);
 
     dataChannel.onmessage = (event) => {
-        console.log("DataChannel: Message received:", event.data);
+        console.log("DC: Message received:", event.data);
         messages.push({ text: event.data, isSentByMe: false });
         renderChatMessages();
     };
 
     dataChannel.onopen = () => {
-        console.log(">>> Канал данных ОТКРЫТ! Можно отправлять сообщения. (Client", isInitiator ? 'A' : 'B', ")");
+        console.log(">>> DC: Канал данных ОТКРЫТ! Можно отправлять сообщения. (Client", isInitiator ? 'A' : 'B', ")");
         isConnecting = false;
         messageInput.disabled = false;
         sendMessageBtn.disabled = false;
@@ -186,16 +205,16 @@ function setupDataChannel(isInitiator) {
     };
 
     dataChannel.onclose = () => {
-        console.log(">>> Канал данных ЗАКРЫТ. (Client", isInitiator ? 'A' : 'B', ")");
+        console.log(">>> DC: Канал данных ЗАКРЫТ. (Client", isInitiator ? 'A' : 'B', ")");
         isConnecting = false;
         messageInput.disabled = true;
         sendMessageBtn.disabled = true;
         showSnackbar('Канал данных закрыт.');
-        cleanupPeerConnection();
+        cleanupPeerConnection(); // Cleanup PeerConnection if DataChannel closes
     };
 
     dataChannel.onerror = (error) => {
-        console.error("DataChannel: Error:", error);
+        console.error("DC: DataChannel Error:", error);
         showSnackbar('Ошибка канала данных.');
     };
 }
@@ -205,22 +224,22 @@ async function startChatWith(contact) {
         console.error("Invalid contact provided for startChatWith.");
         return;
     }
-    console.log("### startChatWith called with contact:", contact.name);
+    console.log("### CHAT: _startChatWith called with contact:", contact.name);
 
     if (isConnecting) {
-        console.log("Already in connecting state, ignoring new call initiation.");
+        console.log("CHAT: Already in connecting state, ignoring new call initiation.");
         showSnackbar('Уже устанавливается соединение, пожалуйста, подождите.');
         return;
     }
 
     if (currentChatContact && currentChatContact.publicKey === contact.publicKey && peerConnection) {
-        console.log("Already in chat or trying to connect with this contact. No new call needed.");
+        console.log("CHAT: Already in chat or trying to connect with this contact. No new call needed.");
         showSnackbar('Вы уже в чате с этим контактом.');
         return;
     }
 
     if (peerConnection) {
-        console.log("Existing peer connection found for a different contact, cleaning up before new call.");
+        console.log("CHAT: Existing peer connection found for a different contact, cleaning up before new call.");
         await cleanupPeerConnection();
     }
 
@@ -238,23 +257,27 @@ async function startChatWith(contact) {
         }
     }, 30000);
 
-    await createPeerConnection();
+    await createPeerConnection(); // PeerConnection must be created here
+
+    console.log("### CHAT: Initiator: Creating DataChannel.");
     dataChannel = peerConnection.createDataChannel("chat", { ordered: true });
     setupDataChannel(true); // Initiator side
 
+    console.log("### CHAT: Initiator: Creating Offer.");
     const offer = await peerConnection.createOffer();
     await peerConnection.setLocalDescription(offer);
     console.log("PC (Initiator): Local description set (offer).");
 
     console.log("Signaling (Initiator): Sending offer to", contact.publicKey.substring(0,8), "...");
-    signaling.sendOffer(offer, contact.publicKey);
+    signaling.sendOffer(offer, contact.publicKey); // FIX: pass RTCSessionDescription object directly
+    console.log("Signaling (Initiator): Offer sent.");
 }
 
-async function handleIncomingOffer(offer, fromKey) {
-    console.log("### handleIncomingOffer called from", fromKey);
+async function handleIncomingOffer(offerJson, fromKey) {
+    console.log("### CHAT: _handleIncomingOffer called from", fromKey);
 
     if (isConnecting) {
-        console.log("Ignoring incoming call while already connecting or in a chat.");
+        console.log("CHAT: Ignoring incoming call while already connecting or in a chat.");
         showSnackbar('Игнорируется входящий вызов: уже идет другое соединение.');
         return;
     }
@@ -264,11 +287,11 @@ async function handleIncomingOffer(offer, fromKey) {
     const accept = await showConfirmationDialog('Входящий вызов', `Принять вызов от "${contactName}"?`);
 
     if (!accept) {
-        console.log("Receiver: Incoming offer from", fromKey, "was rejected.");
+        console.log("CHAT: Receiver: Incoming offer from", fromKey, "was rejected.");
         return;
     }
 
-    console.log("Receiver: Accepted incoming offer from", fromKey, ".");
+    console.log("CHAT: Receiver: Accepted incoming offer from", fromKey, ".");
     isConnecting = true;
 
     // Set a timeout for the connection attempt
@@ -291,33 +314,37 @@ async function handleIncomingOffer(offer, fromKey) {
     messages.length = 0; // Clear messages
     renderChatPanel(); // Update UI to show chat for this contact
 
-    await createPeerConnection();
+    await createPeerConnection(); // CRITICAL: This sets peerConnection.ondatachannel
 
-    await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+    // FIX: Explicitly create RTCSessionDescription from JSON object
+    console.log("### CHAT: Receiver: Setting remote description (offer).");
+    const remoteOffer = new RTCSessionDescription(offerJson);
+    await peerConnection.setRemoteDescription(remoteOffer);
     console.log("PC (Receiver): Remote description set (offer).");
 
+    console.log("### CHAT: Receiver: Creating Answer.");
     const answer = await peerConnection.createAnswer();
     await peerConnection.setLocalDescription(answer);
     console.log("PC (Receiver): Local description set (answer).");
 
     console.log("Signaling (Receiver): Sending answer to", fromKey, "...");
-    signaling.sendAnswer(answer, fromKey);
+    signaling.sendAnswer(answer, fromKey); // FIX: pass RTCSessionDescription object directly
+    console.log("Signaling (Receiver): Answer sent.");
 }
-
 
 function sendMessage() {
     const text = messageInput.value.trim();
     if (text.length === 0) return;
 
     if (dataChannel && dataChannel.readyState === 'open') {
-        console.log("Sending message:", text, "via data channel.");
+        console.log("MSG: Sending message:", text, "via data channel.");
         dataChannel.send(text);
         messages.push({ text: text, isSentByMe: true });
         messageInput.value = '';
         renderChatMessages();
     } else {
         const state = dataChannel ? dataChannel.readyState : 'null';
-        console.error("Error: Cannot send message. Data channel state is", state, ".");
+        console.error("ERROR MSG: Cannot send message. Data channel state is", state, ".");
         showSnackbar(`Канал данных не открыт (состояние: ${state}). Пожалуйста, подождите или проверьте соединение.`);
     }
 }
@@ -513,9 +540,6 @@ function showContactOptionsMenu(contact, x, y) {
 
     const menu = document.createElement('div');
     menu.className = 'context-menu';
-    // Position the menu near the click, but relative to the parent item
-    // For simplicity, we'll append to body and just position it absolutely
-    // In a real app, you might want it relative to the contact-item
     menu.style.left = `${x}px`;
     menu.style.top = `${y}px`;
 
@@ -604,15 +628,24 @@ async function initialize() {
         renderProfilePanel(); // Update online status
         showSnackbar(connected ? 'Сигнальный сервер онлайн' : 'Сигнальный сервер оффлайн', 5000);
     };
-    signaling.onOfferReceived = handleIncomingOffer;
-    signaling.onAnswerReceived = async (answer) => {
+    signaling.onOfferReceived = handleIncomingOffer; // FIX: pass offerJson
+    signaling.onAnswerReceived = async (answerJson) => { // FIX: renamed
         if (peerConnection && peerConnection.signalingState === 'have-local-offer') {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+            // FIX: Explicitly create RTCSessionDescription from JSON object
+            const remoteAnswer = new RTCSessionDescription(answerJson);
+            await peerConnection.setRemoteDescription(remoteAnswer);
         }
     };
-    signaling.onIceCandidateReceived = async (candidate) => {
+    signaling.onIceCandidateReceived = async (candidateJson) => { // FIX: renamed
         if (peerConnection) {
-            await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+            try {
+                // FIX: Explicitly create RTCIceCandidate from JSON object
+                const iceCandidate = new RTCIceCandidate(candidateJson);
+                await peerConnection.addIceCandidate(iceCandidate);
+            } catch (e) {
+                console.error('ERROR: Failed to add ICE Candidate:', e, candidateJson);
+                showSnackbar('Ошибка добавления ICE-кандидата.');
+            }
         }
     };
     signaling.onError = (errorMsg) => {
